@@ -1,0 +1,8 @@
+{
+  "profile": "Library",
+  "markers": [],
+  "rule_ids": ["TECH-06"],
+  "severities": ["Low"],
+  "verdict": "APPROVE",
+  "rationale": "The guideline marks TECH-06 SHOULD/Low. A single Low finding therefore keeps the prescribed APPROVE verdict."
+}

@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "selection": "Choose the narrowest skill matching requested work; add a second skill only for complementary responsibilities explicitly present in the prompt.",
+    "priority": ["explicit user skill request", "explicit workflow intent", "domain-specific ownership", "general C# fallback"],
+    "max_skills": 3,
+    "conflicts": "User scope wins. For a full code review, dotnet-code-review coordinates and domain skills provide specialist checks without duplicate findings. Do not treat signals as proof of Claude Code behavior.",
+    "fallback": "If no skill owns the request, answer normally or ask a focused clarifying question; do not activate skills from incidental keywords.",
+    "coordination": "Each selected skill owns a distinct deliverable; the coordinator consolidates results, resolves terminology conflicts using the authoritative source, and avoids repeated analysis."
+  },
+  "skills": {
+    "dotnet-code-review": {
+      "tier": "coordinator",
+      "owns": ["full .NET diff/PR review", "supplied guideline methodology and verdict", "deduplicated findings"],
+      "signals": ["review this .net diff against the supplied guideline", "full guideline code review", "review the pull request for guideline compliance"],
+      "anti_signals": ["do not review the code", "only write a commit message"],
+      "defers_to": ["security-audit", "efcore-patterns", "performance-review", "api-contract-review"],
+      "co_activation": ["domain expert only when the diff requires specialist semantics"]
+    },
+    "csharp-best-practices": {
+      "tier": "general",
+      "owns": ["general C# language implementation", "nullability and resource ownership"],
+      "signals": ["general c# language question", "nullable reference type syntax", "parse invariant decimal in c#"],
+      "anti_signals": ["review this .net diff against the supplied guideline", "ef core query", "minimal api endpoint group"],
+      "defers_to": ["aspnetcore-patterns", "minimal-api-patterns", "efcore-patterns", "async-concurrency", "security-audit"],
+      "co_activation": []
+    },
+    "aspnetcore-patterns": {
+      "tier": "domain",
+      "owns": ["ASP.NET Core host composition", "middleware and DI lifetimes", "MVC/controller host behavior"],
+      "signals": ["asp.net core middleware order", "singleton hosted service captures scoped service", "validate asp.net core options on startup"],
+      "anti_signals": ["minimal api endpoint group", "http api backward compatibility"],
+      "defers_to": ["minimal-api-patterns", "api-contract-review"],
+      "co_activation": ["minimal-api-patterns only for mixed host and endpoint work"]
+    },
+    "minimal-api-patterns": {
+      "tier": "domain",
+      "owns": ["Minimal API routes/groups", "typed results and endpoint metadata", "handler-boundary validation"],
+      "signals": ["minimal api endpoint group", "typedresults minimal api", "authenticated minimal api endpoint"],
+      "anti_signals": ["mvc controller middleware order"],
+      "defers_to": ["aspnetcore-patterns", "api-contract-review"],
+      "co_activation": ["api-contract-review for compatibility intent"]
+    },
+    "efcore-patterns": {
+      "tier": "domain",
+      "owns": ["EF Core query translation/tracking", "DbContext lifetime", "EF migrations and transactions"],
+      "signals": ["ef core query", "ef core persistence", "dbcontext concurrency", "ef core migration sql", "entity framework core n plus one"],
+      "anti_signals": ["linq to objects only", "nuget package vulnerability audit"],
+      "defers_to": ["performance-review", "testing-quality"],
+      "co_activation": ["performance-review for measured query bottlenecks", "dotnet-code-review for review intent"]
+    },
+    "clean-architecture": {
+      "tier": "design",
+      "owns": ["project dependency direction", "module boundaries", "policy/infrastructure separation"],
+      "signals": ["dependency direction between application and infrastructure", "clean architecture layer boundary", "application project references infrastructure"],
+      "anti_signals": ["single method unit test", "general c# language question"],
+      "defers_to": ["solid-principles", "design-patterns"],
+      "co_activation": []
+    },
+    "solid-principles": {
+      "tier": "design",
+      "owns": ["pragmatic SOLID application", "class responsibility and consumer-owned interfaces"],
+      "signals": ["solid principle", "single responsibility design pressure", "interface segregation in c#"],
+      "anti_signals": ["project dependency direction between application and infrastructure"],
+      "defers_to": ["clean-architecture", "design-patterns"],
+      "co_activation": []
+    },
+    "design-patterns": {
+      "tier": "design",
+      "owns": ["pattern choice for concrete construction/variation", "Strategy/Factory/Decorator/Adapter"],
+      "signals": ["strategy pattern for payment providers", "factory pattern for variable construction", "adapter for legacy api"],
+      "anti_signals": ["general c# language question", "production process deadlock"],
+      "defers_to": ["solid-principles", "clean-architecture"],
+      "co_activation": []
+    },
+    "async-concurrency": {
+      "tier": "domain",
+      "owns": ["task lifecycle and cancellation", "races, synchronization, bounded in-process work"],
+      "signals": ["async race condition", "task ownership and cancellation path", "bounded channel backpressure", "fire and forget task failure", "shared dbcontext in parallel tasks"],
+      "anti_signals": ["capture a dotnet dump", "broker transactional outbox"],
+      "defers_to": ["dotnet-diagnostics", "messaging-patterns", "efcore-patterns"],
+      "co_activation": ["dotnet-diagnostics for runtime evidence", "messaging-patterns for broker delivery"]
+    },
+    "security-audit": {
+      "tier": "risk",
+      "owns": ["trust boundaries and vulnerability paths", "authentication/authorization and sensitive-data risk"],
+      "signals": ["tenant authorization bypass", "security audit of this endpoint", "idor route identifier", "audit untrusted input to sql"],
+      "anti_signals": ["http api backward compatibility only", "do not assess security"],
+      "defers_to": ["dotnet-code-review", "api-contract-review"],
+      "co_activation": ["dotnet-code-review only for full-review intent"]
+    },
+    "performance-review": {
+      "tier": "risk",
+      "owns": ["measured application performance", "workload and benchmark design"],
+      "signals": ["p95 latency regression", "benchmark allocations per operation", "profile this hot path", "find n plus one query performance"],
+      "anti_signals": ["correctness only with no performance concern", "capture a dotnet dump"],
+      "defers_to": ["efcore-patterns", "dotnet-diagnostics"],
+      "co_activation": ["efcore-patterns for EF query semantics", "dotnet-diagnostics for runtime evidence"]
+    },
+    "testing-quality": {
+      "tier": "quality",
+      "owns": ["test strategy and test reliability", "unit/integration/contract tests"],
+      "signals": ["flaky xunit test", "integration test regression", "add deterministic cancellation test", "test api contract behavior", "integration test for http api backward compatibility"],
+      "anti_signals": ["benchmark allocations per operation", "do not write tests"],
+      "defers_to": ["aspnetcore-patterns", "minimal-api-patterns", "efcore-patterns", "api-contract-review"],
+      "co_activation": ["domain skill when test semantics are framework-specific"]
+    },
+    "api-contract-review": {
+      "tier": "review",
+      "owns": ["HTTP wire compatibility", "status/error/schema/versioning changes"],
+      "signals": ["http api backward compatibility", "json contract compatibility", "http status code backward compatible", "is this response field nullable under the http contract", "will this response change break api consumers", "http status code contract review"],
+      "anti_signals": ["grpc protobuf field number", "internal method refactor only", "not the response schema"],
+      "defers_to": ["minimal-api-patterns", "aspnetcore-patterns", "dotnet-code-review"],
+      "co_activation": ["dotnet-code-review for complete guideline review"]
+    },
+    "dependency-audit": {
+      "tier": "risk",
+      "owns": ["third-party package health", "vulnerabilities, licenses, and transitive resolution"],
+      "signals": ["nuget vulnerability audit", "transitive package advisory", "audit package license changes", "audit nuget license", "dotnet list package vulnerable"],
+      "anti_signals": ["target framework migration plan"],
+      "defers_to": ["dotnet-migration", "nuget-package-development"],
+      "co_activation": ["dotnet-migration for framework upgrade package risks"]
+    },
+    "logging-observability": {
+      "tier": "operations",
+      "owns": ["telemetry design, structured logs, traces and bounded metrics", "redaction and correlation"],
+      "signals": ["open telemetry metrics", "opentelemetry trace with a transactional outbox message", "structured logging cardinality", "correlate http request with message trace", "redact tokens from logs"],
+      "anti_signals": ["capture a dotnet dump", "benchmark allocations per operation"],
+      "defers_to": ["dotnet-diagnostics", "security-audit", "messaging-patterns"],
+      "co_activation": ["security-audit when sensitive-data exposure is assessed"]
+    },
+    "messaging-patterns": {
+      "tier": "domain",
+      "owns": ["broker delivery semantics", "outbox/inbox, idempotency, retries and dead-lettering"],
+      "signals": ["transactional outbox", "rabbitmq duplicate delivery", "kafka consumer idempotency", "dead letter queue retry policy"],
+      "anti_signals": ["bounded channel backpressure without a broker", "broker runtime counters only"],
+      "defers_to": ["async-concurrency", "efcore-patterns", "dotnet-diagnostics"],
+      "co_activation": ["efcore-patterns for outbox persistence", "dotnet-diagnostics for runtime lag"]
+    },
+    "dotnet-migration": {
+      "tier": "operations",
+      "owns": ["runtime/SDK/TFM migration plan", "compatibility and deployment matrix"],
+      "signals": ["target framework migration", "upgrade net8 to net10", "migrate legacy dotnet framework", "obsolete api migration"],
+      "anti_signals": ["nuget vulnerability audit only", "author a new nuget library"],
+      "defers_to": ["dependency-audit", "testing-quality"],
+      "co_activation": ["dependency-audit for package graph risks"]
+    },
+    "git-commit": {
+      "tier": "workflow",
+      "owns": ["staged change scope", "commit message and explicitly authorized commit"],
+      "signals": ["prepare commit message", "prepare a commit message", "review staged git changes for commit", "create a git commit for these staged changes"],
+      "anti_signals": ["review code correctness only"],
+      "defers_to": ["dotnet-code-review"],
+      "co_activation": []
+    },
+    "dotnet-diagnostics": {
+      "tier": "operations",
+      "owns": ["runtime counters/traces/dumps", "hang, crash, heap, CPU and starvation evidence"],
+      "signals": ["capture a dotnet dump", "dotnet counters", "dotnet trace", "dotnet counters runtime incident", "dotnet trace process hang", "thread pool starvation runtime evidence"],
+      "anti_signals": ["code-level async design only", "benchmark allocations per operation"],
+      "defers_to": ["async-concurrency", "performance-review", "logging-observability"],
+      "co_activation": ["async-concurrency for code remediation"]
+    },
+    "nuget-package-development": {
+      "tier": "domain",
+      "owns": ["authoring/publishing first-party NuGet libraries", "public API, SemVer and package verification"],
+      "signals": ["author a new nuget library", "publish nuget library", "public nuget api compatibility", "nuget package symbols sourcelink"],
+      "anti_signals": ["third party dependency update"],
+      "defers_to": ["dependency-audit", "dotnet-migration"],
+      "co_activation": ["dependency-audit for dependency risk inside the new package"]
+    }
+  }
+}

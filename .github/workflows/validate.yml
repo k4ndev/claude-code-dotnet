@@ -1,0 +1,34 @@
+name: Validate toolkit
+on: [push, pull_request]
+jobs:
+  validate:
+    name: Validate (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.x'
+      - name: Run validators, unit tests, routing contract, and C# syntax checks
+        shell: bash
+        run: bash scripts/test-all.sh
+      - name: Write CI summary
+        if: always()
+        shell: bash
+        run: |
+          echo '## claude-code-dotnet validation' >> "$GITHUB_STEP_SUMMARY"
+          echo "- OS: ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
+          echo '- Deterministic reference routing is a contract test, not proof of Claude Code model activation.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload routing report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: routing-report-${{ matrix.os }}
+          path: evals/reports/routing-latest.md
