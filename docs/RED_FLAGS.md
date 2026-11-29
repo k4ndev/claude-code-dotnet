@@ -1,0 +1,3 @@
+# .NET Red Flags
+
+Investigation prompts, not automatic findings: sync-over-async; async void outside event handlers; missing cancellation; unbounded queues/retries/concurrency; concurrent use of one DbContext; scoped dependency captured by singleton; N+1 queries; unbounded results; SQL assembled from untrusted input; missing resource authorization; secrets/PII in logs; disabled certificate validation; unsafe deserialization; open redirects/SSRF/path traversal; detailed production errors; background workers that ignore shutdown; relational behavior tested only with EF InMemory; flaky tests based on sleeps or shared state.

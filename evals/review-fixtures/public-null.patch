@@ -1,0 +1,13 @@
+diff --git a/src/Library/InvoiceFormatter.cs b/src/Library/InvoiceFormatter.cs
+--- a/src/Library/InvoiceFormatter.cs
++++ b/src/Library/InvoiceFormatter.cs
+@@ -1,6 +1,5 @@
+ public static class InvoiceFormatter
+ {
+-    public static string Format(Customer customer)
+-    {
+-        ArgumentNullException.ThrowIfNull(customer);
+-        return customer.Name;
+-    }
++    public static string Format(Customer customer) => customer.Name;
+ }

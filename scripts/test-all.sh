@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PYTHON=""
+for candidate in python3 python; do
+  # A name on PATH can be a non-working launcher (for example a Windows Store alias), so execute it.
+  if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' >/dev/null 2>&1; then
+    PYTHON="$candidate"
+    break
+  fi
+done
+if [[ -z "$PYTHON" ]]; then
+  echo "Python 3.10+ is required for repository checks" >&2
+  exit 1
+fi
+export PYTHON
+bash "$ROOT/scripts/validate-skills.sh"
+for f in "$ROOT"/scripts/*.sh; do bash -n "$f"; done
+"$PYTHON" -m unittest discover -s "$ROOT/tests" -v
+"$PYTHON" "$ROOT/evals/run_routing_eval.py" --backend reference
+if command -v dotnet >/dev/null 2>&1; then
+  dotnet run --project "$ROOT/tools/snippet-check" -- "$ROOT/skills"
+else
+  echo "SKIP: .NET SDK unavailable; C# fence syntax check not run" >&2
+fi
+echo "All repository checks passed"
