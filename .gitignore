@@ -1,11 +1,30 @@
+# OS metadata
 .DS_Store
 Thumbs.db
-*.log
+
+# Local secrets (never commit real values)
 .env
 .env.*
 !.env.example
-*.idea/
+
+# IDE and agent metadata
+.idea/
+.vs/
+.vscode/
+.junie/
+
+# Build output and caches
 bin/
 obj/
 __pycache__/
 *.pyc
+.pytest_cache/
+
+# Logs, temporary and editor backup files
+*.log
+*.tmp
+*~
+*.swp
+
+# Release archives are built outside the repository; never commit them
+*.zip

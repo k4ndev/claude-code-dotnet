@@ -61,6 +61,22 @@ class SkillContentRegressionTests(unittest.TestCase):
         self.assertIn("SaveChangesAsync", csharp_blocks(outbox)[0])
         self.assertIn("CreateExecutionStrategy().ExecuteAsync", outbox)
 
+    def test_payment_retry_example_requires_one_persisted_idempotency_key(self) -> None:
+        examples = read("skills/resilience-idempotency/examples.md")
+        unsafe = csharp_blocks(section(examples, "Unsafe: retrying a payment without a key"))[0]
+        self.assertIn("RetryAsync(3)", unsafe)
+        self.assertNotIn("Idempotency-Key", unsafe)
+
+        safe = csharp_blocks(section(examples, "Safer: one persisted key across bounded attempts"))[0]
+        key_created = safe.index("GetOrCreateKeyAsync")
+        pipeline_built = safe.index(".Build()")
+        execute = safe.index(".ExecuteAsync")
+        header_set = safe.index('request.Headers.Add("Idempotency-Key", idempotencyKey)')
+        self.assertLess(key_created, pipeline_built)
+        self.assertLess(pipeline_built, execute)
+        self.assertLess(execute, header_set)
+        self.assertIn("MaxRetryAttempts = MaxRetryAttempts", safe)
+
     def test_dependency_audit_commands_include_transitive_and_are_not_combined(self) -> None:
         skill = read("skills/dependency-audit/SKILL.md")
         workflow = section(skill, "Workflow")

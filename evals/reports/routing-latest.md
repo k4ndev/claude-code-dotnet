@@ -1,8 +1,8 @@
 # Routing evaluation report
 
 Backend: deterministic reference router
-Cases: 103
-Passed: 103
+Cases: 109
+Passed: 109
 Failed: 0
 
 | ID | Category | Result | Expected | Actual | Forbidden |
@@ -110,3 +110,9 @@ Failed: 0
 | explicit-negated-skill-mixed | explicit | PASS | ['dotnet-code-review'] | ['dotnet-code-review'] | ['security-audit'] |
 | regression-negated-skill-scored | regression | PASS | ['dotnet-code-review'] | ['dotnet-code-review'] | ['security-audit'] |
 | regression-negated-skill-apostrophe | regression | PASS | ['nuget-package-development'] | ['nuget-package-development'] | ['dependency-audit'] |
+| positive-payment-idempotent-retry | positive | PASS | ['resilience-idempotency'] | ['resilience-idempotency'] | ['messaging-patterns'] |
+| explicit-resilience-idempotency-skill | explicit | PASS | ['resilience-idempotency'] | ['resilience-idempotency'] | [] |
+| regression-reviewer-asks-for-idempotency | regression | PASS | ['resilience-idempotency'] | ['resilience-idempotency'] | ['messaging-patterns'] |
+| boundary-broker-idempotency | boundary | PASS | ['messaging-patterns'] | ['messaging-patterns'] | ['resilience-idempotency'] |
+| multi-payment-retry-testing | multi-skill | PASS | ['resilience-idempotency', 'testing-quality'] | ['resilience-idempotency', 'testing-quality'] | [] |
+| negative-retry-job-interview | negative | PASS | [] | [] | [] |

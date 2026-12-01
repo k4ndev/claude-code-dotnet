@@ -1,6 +1,6 @@
 # Skill-routing evaluations
 
-`routing-cases.jsonl` is the shared case dataset. It has 103 cases covering positive, negative, explicit requests (including negated skill mentions such as "do not use X"), ambiguous, multi-skill, boundary, and regression routing across all 20 skills. Each JSON object contains a stable `id`, natural-language `prompt`, `expected` skill list, skills that must not activate (`forbidden`), `category`, and `explanation`.
+`routing-cases.jsonl` is the shared case dataset. It has 109 cases covering positive, negative, explicit requests (including negated skill mentions such as "do not use X"), ambiguous, multi-skill, boundary, and regression routing across all 21 skills. Each JSON object contains a stable `id`, natural-language `prompt`, `expected` skill list, skills that must not activate (`forbidden`), `category`, and `explanation`.
 
 ## Evaluation layers
 

@@ -16,6 +16,7 @@
 - `dependency-audit` — Existing third-party NuGet vulnerability, license, support, and transitive-resolution audit.
 - `logging-observability` — Structured logging, traces, bounded metrics, correlation, redaction, and telemetry cost.
 - `messaging-patterns` — Broker delivery guarantees, idempotency, outbox/inbox, retry/DLQ, and graceful consumer shutdown.
+- `resilience-idempotency` — Safe replay, idempotency keys, and bounded Polly/HTTP resilience retries for HTTP calls and external side effects.
 - `dotnet-migration` — SDK/runtime/TFM migrations, package compatibility, and deployment validation.
 - `git-commit` — Staged-scope checks and commit messages; commit only with explicit authorization.
 - `dotnet-diagnostics` — Runtime counters, traces, dumps, and evidence for hangs, crashes, memory, CPU, and starvation.

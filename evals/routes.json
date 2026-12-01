@@ -137,6 +137,14 @@
       "defers_to": ["async-concurrency", "efcore-patterns", "dotnet-diagnostics"],
       "co_activation": ["efcore-patterns for outbox persistence", "dotnet-diagnostics for runtime lag"]
     },
+    "resilience-idempotency": {
+      "tier": "domain",
+      "owns": ["HTTP/external-side-effect replay safety", "idempotency key contracts", "bounded Polly and HTTP resilience retries"],
+      "signals": ["idempotency key", "polly retryasync", "retry a payment request", "http resilience pipeline", "microsoft.extensions.http.resilience", "duplicate payment charge", "safe to retry"],
+      "anti_signals": ["rabbitmq duplicate delivery", "transactional outbox", "kafka consumer idempotency"],
+      "defers_to": ["messaging-patterns", "api-contract-review", "testing-quality", "security-audit"],
+      "co_activation": ["api-contract-review for HTTP contract compatibility", "testing-quality for test strategy", "messaging-patterns only for separately requested broker semantics"]
+    },
     "dotnet-migration": {
       "tier": "operations",
       "owns": ["runtime/SDK/TFM migration plan", "compatibility and deployment matrix"],
