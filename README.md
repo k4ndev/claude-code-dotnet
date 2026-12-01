@@ -1,10 +1,10 @@
 # claude-code-dotnet
 
-**Version 0.2.3** — a collection of 20 focused Claude Code skills for building, reviewing, testing, securing, diagnosing, and maintaining production .NET/C# applications. The repository also contains routing contract evaluations, validators, documentation, and CI checks. It is independently authored and is not affiliated with Anthropic or Microsoft.
+**Version 0.2.4** — a collection of 21 focused Claude Code skills for building, reviewing, testing, securing, diagnosing, and maintaining production .NET/C# applications. The repository also contains routing contract evaluations, validators, documentation, and CI checks. It is independently authored and is not affiliated with Anthropic or Microsoft.
 
 ## Included skills
 
-`dotnet-code-review`, `csharp-best-practices`, `aspnetcore-patterns`, `minimal-api-patterns`, `efcore-patterns`, `clean-architecture`, `solid-principles`, `design-patterns`, `async-concurrency`, `security-audit`, `performance-review`, `testing-quality`, `api-contract-review`, `dependency-audit`, `logging-observability`, `messaging-patterns`, `dotnet-migration`, `git-commit`, `dotnet-diagnostics`, and `nuget-package-development`.
+`dotnet-code-review`, `csharp-best-practices`, `aspnetcore-patterns`, `minimal-api-patterns`, `efcore-patterns`, `clean-architecture`, `solid-principles`, `design-patterns`, `async-concurrency`, `security-audit`, `performance-review`, `testing-quality`, `api-contract-review`, `dependency-audit`, `logging-observability`, `messaging-patterns`, `resilience-idempotency`, `dotnet-migration`, `git-commit`, `dotnet-diagnostics`, and `nuget-package-development`.
 
 Skills live under `skills/<skill-name>/SKILL.md`; each has a C# `examples.md`. Claude Code discovers skills from their `SKILL.md` frontmatter and description. Selection is model-driven from the available skill descriptions—not a repository-executed priority engine. See [architecture](docs/ARCHITECTURE.md) and [routing policy](docs/SKILL-ROUTING.md).
 
@@ -54,13 +54,13 @@ bash scripts/test-all.sh
 
 The exact checks, exit codes and skip rules are in [SCRIPTS.md](docs/SCRIPTS.md).
 
-Environments where the full check suite was observed passing for 0.2.3:
+Environments where the full check suite was observed passing (version noted per row):
 
 | Environment | Status |
 |---|---|
-| Windows, Windows PowerShell 5.1 and Git Bash 5.2, Python 3.12, .NET SDK 9.0 and 10.0 | Passed locally |
-| Linux: Alpine 3.20 under WSL2, Python 3.12, .NET SDK 8.0 | Passed locally |
-| GitHub Actions `ubuntu-latest` and `windows-latest` (Python 3.12, .NET 10) | Workflow configured; no hosted run is recorded for this release |
+| Windows, Windows PowerShell 5.1 and Git Bash 5.2, Python 3.12.8, .NET SDK 9.0.304 | Passed locally for 0.2.4 (both runners) |
+| Linux: Alpine 3.20 under WSL2, Python 3.12, .NET SDK 8.0 | Passed locally for 0.2.3; not rerun for 0.2.4 |
+| GitHub Actions `ubuntu-latest` and `windows-latest` (Python 3.12, .NET 10) | Workflow configured; no hosted run is recorded for 0.2.4 |
 | macOS, Python 3.10 and 3.11 | Not tested |
 
 Run just the deterministic routing contract:
@@ -79,7 +79,7 @@ Review before editing. Do not run destructive operations, production migrations/
 
 | Path | Contents |
 |---|---|
-| `skills/` | The 20 skills (`SKILL.md` plus `examples.md`) and the review references |
+| `skills/` | The 21 skills (`SKILL.md` plus `examples.md`) and the review references |
 | `docs/` | Architecture, routing policy, quality standards, scripts, testing and release process |
 | `evals/` | Routing contract cases, the reference evaluator and review fixtures |
 | `scripts/` | Setup, linking, validation and test runners (Bash and PowerShell) |

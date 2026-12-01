@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 — 2026-12-01
+- Added `resilience-idempotency` for replay-safe HTTP/external side effects, persisted idempotency keys, bounded Polly/HTTP resilience retries, ambiguous-outcome reconciliation, and failure-injection scenarios. It explicitly separates broker redelivery (owned by `messaging-patterns`) from outbound payment/API retries.
+- Added unsafe and safe payment retry examples, including a Polly v8 pipeline that reuses one idempotency key and a receiver-side deduplication contract.
+- Extended routing ownership and boundary coverage with six cases for payment retries, explicit selection, reviewer feedback, broker separation, testing coordination, and non-software retry wording. The deterministic routing contract now has 109 cases across 21 skills.
+- Updated skill counts, version metadata, architecture/routing documentation, and regression checks.
+
 ## 0.2.3 — 2026-11-29
 Follow-up to the 0.2.2 audit of release packaging, plus repository preparation for public GitHub use. Skill content, the reference router, the behaviour of the test runners and the supplied `references/guidline.en.md` and `references/SKILLS 1.md` are unchanged.
 - `tools/package_release.py`: publishing without `--force` is now an atomic create-if-absent. The validated temporary ZIP is hard-linked to the destination with `os.link`, which fails if the name exists, so a destination created by another process after the last existence check is never replaced; the run exits 1 with `error: destination was created by someone else before publishing and was left unchanged: ...`. `os.replace` is used only with `--force`. If hard links are unavailable (`os.link` fails or is missing) the run fails closed with exit 1 and publishes nothing. The temporary file is deleted in a `finally` block after success and after failure; deletion is best effort, so if it fails (for example a scanner holds the file open) a `.<name>.*.tmp` file can remain and is safe to delete.

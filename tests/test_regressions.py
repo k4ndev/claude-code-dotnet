@@ -31,7 +31,7 @@ class RegressionTests(unittest.TestCase):
         self.assertIn("guidline.en.md", skill)
         self.assertIn("SKILLS 1.md", skill)
         skills = list((ROOT / "skills").glob("*/SKILL.md"))
-        self.assertEqual(20, len(skills))
+        self.assertEqual(21, len(skills))
 
     def test_setup_invokes_linker_through_bash(self) -> None:
         script = (ROOT / "scripts" / "setup-project.sh").read_text(encoding="utf-8")
@@ -119,9 +119,10 @@ class RegressionTests(unittest.TestCase):
         result, destination = self._run_linker("all")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         installed = sorted(path.name for path in destination.iterdir())
-        self.assertEqual(20, len(installed), installed)
+        self.assertEqual(21, len(installed), installed)
         self.assertNotIn("zz-not-a-skill", installed)
         self.assertTrue((destination / "dotnet-diagnostics" / "SKILL.md").is_file())
+        self.assertTrue((destination / "resilience-idempotency" / "SKILL.md").is_file())
 
     def test_link_selection_tolerates_trailing_comma(self) -> None:
         result, destination = self._run_linker("efcore-patterns,dotnet-code-review,")

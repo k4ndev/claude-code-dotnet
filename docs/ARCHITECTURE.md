@@ -6,12 +6,12 @@ Each skill is an Agent Skill directory under `skills/<id>/` with a `SKILL.md` fr
 
 ## Responsibilities
 
-The 20 skills are deliberately separated by ownership:
+The 21 skills are deliberately separated by ownership:
 
 - **Review and risk:** `dotnet-code-review` coordinates guideline review; `security-audit` owns security threat paths; `api-contract-review` owns HTTP compatibility.
 - **Framework/data:** `aspnetcore-patterns`, `minimal-api-patterns`, and `efcore-patterns` own their respective framework semantics.
 - **Design:** `csharp-best-practices`, `clean-architecture`, `solid-principles`, and `design-patterns` cover language, project boundaries, class design, and pattern choice.
-- **Runtime and operations:** `async-concurrency`, `dotnet-diagnostics`, `performance-review`, `logging-observability`, and `messaging-patterns` cover distinct execution/design/evidence concerns.
+- **Runtime and operations:** `async-concurrency`, `dotnet-diagnostics`, `performance-review`, `logging-observability`, `messaging-patterns`, and `resilience-idempotency` cover distinct execution/design/evidence concerns. `resilience-idempotency` owns HTTP/external-side-effect replay safety; `messaging-patterns` owns broker redelivery and outbox/inbox.
 - **Quality and lifecycle:** `testing-quality`, `dependency-audit`, `dotnet-migration`, `nuget-package-development`, and `git-commit` own tests, existing dependencies, framework upgrades, first-party packages, and Git workflow.
 
 ## Code review authorities
@@ -28,4 +28,4 @@ Python standard-library code validates metadata, required sections, local links,
 
 ## Additional skill decisions
 
-`dotnet-diagnostics` and `nuget-package-development` were added because runtime artifact collection and first-party library release engineering have independent workflows and safety/compatibility contracts. Other candidate additions were deferred: broad architecture review overlaps `clean-architecture`/`dotnet-code-review`; refactoring is a task mode across domain skills; configuration review is covered by ASP.NET/security/review; Docker/cloud-native/resilience/cache/distributed systems overlap operations/framework skills and would need clearer independent demand. Do not add a candidate without measured routing need and distinct ownership.
+`dotnet-diagnostics` and `nuget-package-development` were added because runtime artifact collection and first-party library release engineering have independent workflows and safety/compatibility contracts. `resilience-idempotency` now owns the distinct outbound HTTP/external-effect retry and deduplication contract; broker redelivery remains with `messaging-patterns`. Other candidate additions were deferred: broad architecture review overlaps `clean-architecture`/`dotnet-code-review`; refactoring is a task mode across domain skills; configuration review is covered by ASP.NET/security/review; Docker/cloud-native/cache/distributed-systems work overlaps operations/framework skills and would need clearer independent demand. Do not add a candidate without measured routing need and distinct ownership.
