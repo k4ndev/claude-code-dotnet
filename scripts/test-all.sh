@@ -14,13 +14,26 @@ if [[ -z "$PYTHON" ]]; then
   exit 1
 fi
 export PYTHON
+SKIPPED=""
+HAVE_DOTNET=0
+if command -v dotnet >/dev/null 2>&1; then
+  HAVE_DOTNET=1
+elif [[ "${CCDN_REQUIRE_DOTNET:-}" == "1" ]]; then
+  echo "error: CCDN_REQUIRE_DOTNET=1 but the .NET SDK (dotnet) was not found on PATH; the C# fence syntax check is mandatory" >&2
+  exit 1
+fi
 bash "$ROOT/scripts/validate-skills.sh"
 for f in "$ROOT"/scripts/*.sh; do bash -n "$f"; done
 "$PYTHON" -m unittest discover -s "$ROOT/tests" -v
 "$PYTHON" "$ROOT/evals/run_routing_eval.py" --backend reference
-if command -v dotnet >/dev/null 2>&1; then
+if [[ "$HAVE_DOTNET" == "1" ]]; then
   dotnet run --project "$ROOT/tools/snippet-check" -- "$ROOT/skills"
 else
-  echo "SKIP: .NET SDK unavailable; C# fence syntax check not run" >&2
+  echo "SKIP: .NET SDK unavailable; C# fence syntax check not run (snippet-check unit tests are skipped too; set CCDN_REQUIRE_DOTNET=1 to make this a failure)" >&2
+  SKIPPED="C# fence syntax check (dotnet not found)"
 fi
-echo "All repository checks passed"
+if [[ -n "$SKIPPED" ]]; then
+  echo "All available repository checks passed; skipped: $SKIPPED"
+else
+  echo "All repository checks passed"
+fi

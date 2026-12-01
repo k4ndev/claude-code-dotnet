@@ -1,6 +1,6 @@
 # claude-code-dotnet
 
-**Version 0.2.1** — a collection of 20 focused Claude Code skills for building, reviewing, testing, securing, diagnosing, and maintaining production .NET/C# applications. The repository also contains routing contract evaluations, validators, documentation, and CI checks. It is independently authored and is not affiliated with Anthropic or Microsoft.
+**Version 0.2.3** — a collection of 20 focused Claude Code skills for building, reviewing, testing, securing, diagnosing, and maintaining production .NET/C# applications. The repository also contains routing contract evaluations, validators, documentation, and CI checks. It is independently authored and is not affiliated with Anthropic or Microsoft.
 
 ## Included skills
 
@@ -29,7 +29,7 @@ See [Supported .NET versions](#supported-net-versions) for the current lifecycle
 
 ## Install skills
 
-Run the Bash setup script (Git Bash, WSL, macOS, or Linux) against the consuming project:
+Run the Bash setup script (Git Bash on Windows, WSL, or Linux; macOS is not tested) against the consuming project:
 
 ```bash
 bash scripts/setup-project.sh /path/to/project --agent claude --skills dotnet-code-review,efcore-patterns
@@ -41,11 +41,27 @@ Skills can also be installed manually by copying the selected skill folder into 
 
 ## Validate and evaluate
 
-Requirements: Python 3.10+ standard library; any modern .NET SDK for C# syntax-fence checks. The checker targets the runtime bundled with the active SDK (verified with SDK 9.0.304). From PowerShell, run `scripts\test-all.ps1`; from Bash, run:
+Requirements:
+- Python 3.10+ (standard library only; no packages to install).
+- Optional: a .NET SDK for the C# fence syntax check. The checker targets the runtime bundled with the active SDK and uses that SDK's Roslyn parser, so no NuGet restore is needed. Without `dotnet` the check is reported as SKIP; set `CCDN_REQUIRE_DOTNET=1` to make it mandatory, as CI does.
+- Optional on Windows: Git Bash, for the shell syntax check and the Bash-based regression tests.
+
+From PowerShell, run `scripts\test-all.ps1`; from Bash, run:
 
 ```bash
 bash scripts/test-all.sh
 ```
+
+The exact checks, exit codes and skip rules are in [SCRIPTS.md](docs/SCRIPTS.md).
+
+Environments where the full check suite was observed passing for 0.2.3:
+
+| Environment | Status |
+|---|---|
+| Windows, Windows PowerShell 5.1 and Git Bash 5.2, Python 3.12, .NET SDK 9.0 and 10.0 | Passed locally |
+| Linux: Alpine 3.20 under WSL2, Python 3.12, .NET SDK 8.0 | Passed locally |
+| GitHub Actions `ubuntu-latest` and `windows-latest` (Python 3.12, .NET 10) | Workflow configured; no hosted run is recorded for this release |
+| macOS, Python 3.10 and 3.11 | Not tested |
 
 Run just the deterministic routing contract:
 
@@ -59,6 +75,30 @@ Reports are written under `evals/reports/`. Deterministic contract tests validat
 
 Review before editing. Do not run destructive operations, production migrations/deployments, or diagnostic dump capture without authorization. Dumps may contain secrets and PII. The reference router is explainable test scaffolding, not an installed Claude Code routing engine; model-based selection and live Claude Code activation are separate evaluation layers and are not claimed as passed here. Report only commands and test results actually observed.
 
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `skills/` | The 20 skills (`SKILL.md` plus `examples.md`) and the review references |
+| `docs/` | Architecture, routing policy, quality standards, scripts, testing and release process |
+| `evals/` | Routing contract cases, the reference evaluator and review fixtures |
+| `scripts/` | Setup, linking, validation and test runners (Bash and PowerShell) |
+| `tools/` | Python validators and the reference router (`tools/ccdn`), the release packager and the C# snippet checker |
+| `tests/` | Python unit and regression tests |
+| `templates/` | `CLAUDE.md` template for consuming projects |
+
+## Releases
+
+The version is in `VERSION`, and the history is in [CHANGELOG.md](CHANGELOG.md). Release archives are built with `tools/package_release.py`, which never replaces an existing archive unless `--force` is given. The release checklist is in [RELEASING.md](docs/RELEASING.md).
+
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md), [quality standards](docs/QUALITY-STANDARDS.md), and [skill routing](docs/SKILL-ROUTING.md) before adding or editing a skill.
+
+## Security
+
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+MIT; see [LICENSE](LICENSE).

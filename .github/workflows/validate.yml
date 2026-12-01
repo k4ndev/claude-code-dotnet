@@ -1,5 +1,7 @@
 name: Validate toolkit
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   validate:
     name: Validate (${{ matrix.os }})
@@ -8,6 +10,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      CCDN_REQUIRE_DOTNET: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,6 +23,10 @@ jobs:
       - name: Run validators, unit tests, routing contract, and C# syntax checks
         shell: bash
         run: bash scripts/test-all.sh
+      - name: Run Windows PowerShell runner
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: .\scripts\test-all.ps1
       - name: Write CI summary
         if: always()
         shell: bash

@@ -41,7 +41,8 @@ def main() -> int:
     report.extend(f"| {i} | {category} | {'PASS' if ok else 'FAIL'} | {expected} | {actual} | {forbidden} |" for i, category, ok, expected, actual, forbidden in rows)
     report_path = args.report.resolve()
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text("\n".join(report) + "\n", encoding="utf-8")
+    # LF on every platform, so a report generated on Windows matches the repository's eol=lf checkout.
+    report_path.write_text("\n".join(report) + "\n", encoding="utf-8", newline="\n")
     # The report may live outside the repository (for example a CI artifact directory).
     shown = report_path.relative_to(ROOT) if report_path.is_relative_to(ROOT) else report_path
     print(f"Reference routing contract: {passed_count}/{total} passed; report: {shown}")
