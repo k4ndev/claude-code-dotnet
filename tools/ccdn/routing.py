@@ -55,7 +55,10 @@ def route(prompt: str, routes: Mapping[str, object], max_skills: int = 3) -> lis
 
     # Every current route signal is a specific phrase. Co-activate only skills
     # with at least one such signal; never fill the limit with weaker matches.
-    return sorted(name for score, name in scores if score >= 2)[:max_skills]
+    # Rank by descending score so truncation keeps the strongest matches; equal
+    # scores keep a stable name order.
+    ranked = sorted((item for item in scores if item[0] >= 2), key=lambda item: (-item[0], item[1]))
+    return [name for _, name in ranked[:max_skills]]
 
 
 def _name_pattern(name: str) -> str:

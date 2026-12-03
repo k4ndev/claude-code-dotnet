@@ -28,9 +28,10 @@ for f in "$ROOT"/scripts/*.sh; do bash -n "$f"; done
 "$PYTHON" "$ROOT/evals/run_routing_eval.py" --backend reference
 if [[ "$HAVE_DOTNET" == "1" ]]; then
   dotnet run --project "$ROOT/tools/snippet-check" -- "$ROOT/skills"
+  dotnet test "$ROOT/tests/csharp-examples" --nologo
 else
-  echo "SKIP: .NET SDK unavailable; C# fence syntax check not run (snippet-check unit tests are skipped too; set CCDN_REQUIRE_DOTNET=1 to make this a failure)" >&2
-  SKIPPED="C# fence syntax check (dotnet not found)"
+  echo "SKIP: .NET SDK unavailable; C# fence syntax check and compiled example tests not run (snippet-check unit tests are skipped too; set CCDN_REQUIRE_DOTNET=1 to make this a failure)" >&2
+  SKIPPED="C# fence syntax check and compiled example tests (dotnet not found)"
 fi
 if [[ -n "$SKIPPED" ]]; then
   echo "All available repository checks passed; skipped: $SKIPPED"

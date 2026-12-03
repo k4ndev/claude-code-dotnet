@@ -6,6 +6,8 @@ import contextlib
 import fnmatch
 import hashlib
 import os
+import re
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -13,8 +15,30 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EXCLUDED = {".git", ".idea", ".junie", "__pycache__", ".pytest_cache", "bin", "obj"}
-EXCLUDED_FILES = (".env", ".env.*", "*.pyc", "*.tmp", "*~", ".DS_Store", "Thumbs.db")
+# Only paths matching this allowlist are released (case-sensitive, "/"-separated, "*" stays within one
+# segment, "**/" spans zero or more directories). Git tracking is not treated as a safety guarantee.
+RELEASE_ALLOWLIST = (
+    ".gitattributes", ".gitignore", "CHANGELOG.md", "CONTRIBUTING.md", "LICENSE", "README.md", "SECURITY.md", "VERSION",
+    ".github/pull_request_template.md", ".github/workflows/*.yml",
+    "docs/**/*.md",
+    "evals/README.md", "evals/*.py", "evals/routes.json", "evals/routing-cases.jsonl", "evals/reports/routing-latest.md",
+    "evals/review-fixtures/*.md", "evals/review-fixtures/*.json", "evals/review-fixtures/*.patch",
+    "evals/model/*.jsonl", "evals/model/*.md",
+    "scripts/*.sh", "scripts/*.ps1",
+    "skills/README.md", "skills/*/SKILL.md", "skills/*/examples.md", "skills/*/references/*.md",
+    "templates/*.template",
+    "tests/*.py", "tests/csharp-examples/*.csproj", "tests/csharp-examples/**/*.cs",
+    "tools/*.py", "tools/ccdn/*.py", "tools/snippet-check/*.cs", "tools/snippet-check/*.csproj",
+)
+# Deny rules win over the allowlist and match case-insensitively.
+EXCLUDED = {".git", ".idea", ".junie", ".vs", ".vscode", "__pycache__", ".pytest_cache", "bin", "obj", "node_modules"}
+EXCLUDED_FILES = (
+    ".env", ".env.*", ".envrc", "*.pyc", "*.tmp", "*~", ".DS_Store", "Thumbs.db",
+    "*.pem", "*.pfx", "*.p12", "*.key", "*.snk", "*.kdbx", "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*",
+    "secrets.json", "local.settings.json", "*.user", "*.suo", "*.log",
+    "*.zip", "*.7z", "*.rar", "*.tar", "*.gz", "*.tgz",
+)
+VALIDATION_TIMEOUT_SECONDS = 300
 
 
 class ReleaseError(Exception):
@@ -40,17 +64,71 @@ def is_excluded(relative: Path) -> bool:
     return any(fnmatch.fnmatchcase(name, pattern.lower()) for pattern in EXCLUDED_FILES)
 
 
+def _pattern_regex(pattern: str) -> re.Pattern[str]:
+    parts = []
+    for segment in re.split(r"(\*\*/|\*)", pattern):
+        if segment == "**/":
+            parts.append(r"(?:[^/]+/)*")
+        elif segment == "*":
+            parts.append(r"[^/]*")
+        else:
+            parts.append(re.escape(segment))
+    return re.compile("".join(parts) + r"\Z")
+
+
+_ALLOWLIST_PATTERNS = tuple(_pattern_regex(pattern) for pattern in RELEASE_ALLOWLIST)
+
+
+def is_allowed(relative: Path) -> bool:
+    """A file is released only if the allowlist names it and no deny rule matches it."""
+    if is_excluded(relative):
+        return False
+    posix = relative.as_posix()
+    return any(pattern.match(posix) for pattern in _ALLOWLIST_PATTERNS)
+
+
+def _is_link(path: Path) -> bool:
+    isjunction = getattr(os.path, "isjunction", None)
+    return os.path.islink(path) or bool(isjunction and isjunction(path))
+
+
 def plan_members(root: Path) -> list[tuple[Path, str]]:
     members: list[tuple[Path, str]] = []
     for directory, subdirectories, files in os.walk(root):
         subdirectories[:] = sorted(name for name in subdirectories if not _is_excluded_directory(name))
+        for name in subdirectories:
+            path = Path(directory, name)
+            if _is_link(path):
+                raise ReleaseError(f"refusing to package a symbolic link or junction: {path.relative_to(root).as_posix()}")
         for name in files:
             path = Path(directory, name)
             relative = path.relative_to(root)
-            if is_excluded(relative) or not path.is_file():
+            if not is_allowed(relative):
+                continue
+            if _is_link(path) or not _is_within(path.resolve(), root):
+                raise ReleaseError(f"refusing to package a symbolic link or a path outside the project root: {relative.as_posix()}")
+            if not path.is_file():
                 continue
             members.append((path, f"{root.name}/{relative.as_posix()}"))
     return sorted(members, key=lambda member: member[1])
+
+
+def run_validation(root: Path) -> None:
+    """Run the project's own validator; packaging proceeds only if it exits 0."""
+    validator = root / "tools" / "validate.py"
+    if not validator.is_file():
+        raise ReleaseError(f"validation failed: {validator} is missing; refusing to package an unvalidated tree")
+    environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
+    try:
+        completed = subprocess.run(
+            [sys.executable, str(validator)], cwd=root, env=environment, capture_output=True,
+            text=True, encoding="utf-8", errors="replace", timeout=VALIDATION_TIMEOUT_SECONDS, check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ReleaseError(f"validation failed: timed out after {VALIDATION_TIMEOUT_SECONDS} s; no archive was created") from error
+    if completed.returncode != 0:
+        detail = (completed.stdout + completed.stderr).strip()[-2000:]
+        raise ReleaseError(f"validation failed (exit {completed.returncode}); no archive was created:\n{detail}")
 
 
 def _is_within(path: Path, root: Path) -> bool:
@@ -140,6 +218,7 @@ def build_release(root: Path, destination: Path, *, force: bool = False) -> Rele
     members = plan_members(root)
     if not members:
         raise ReleaseError(f"no files to package under {root}")
+    run_validation(root)
     expected = [arcname for _, arcname in members]
     destination.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary_name = tempfile.mkstemp(dir=destination.parent, prefix=f".{destination.name}.", suffix=".tmp")

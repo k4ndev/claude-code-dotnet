@@ -7,20 +7,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
+from ccdn.model_eval import fingerprint, routing_prompts, run_routing, skill_descriptions
+from ccdn.model_runner import NOT_EXECUTED, add_model_arguments, client_complete, guard, header, recording, replay_complete, sum_totals, write_report
 from ccdn.routing import route
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Evaluate skill routing contract cases")
-    parser.add_argument("--backend", choices=("reference", "anthropic", "claude-cli"), default="reference")
-    parser.add_argument("--report", type=Path, default=ROOT / "evals" / "reports" / "routing-latest.md")
-    args = parser.parse_args()
-    if args.backend != "reference":
-        requirement = "ANTHROPIC_API_KEY and an implemented API adapter" if args.backend == "anthropic" else "Claude Code CLI"
-        print(f"Backend {args.backend!r} not executed: requires {requirement}; no model result is inferred.")
-        return 2
+def load_cases() -> list[dict[str, object]]:
+    return [json.loads(line) for line in (ROOT / "evals" / "routing-cases.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def run_reference(args: argparse.Namespace) -> int:
     routes = json.loads((ROOT / "evals" / "routes.json").read_text(encoding="utf-8"))
-    cases = [json.loads(line) for line in (ROOT / "evals" / "routing-cases.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    cases = load_cases()
     failures: list[str] = []
     rows = []
     for case in cases:
@@ -50,6 +48,55 @@ def main() -> int:
         print("Failed cases: " + ", ".join(failures))
         return 1
     return 0
+
+
+def run_model(args: argparse.Namespace) -> int:
+    cases = load_cases()[: args.limit] if args.limit else load_cases()
+    descriptions = skill_descriptions(ROOT)
+    system, _ = routing_prompts("", descriptions)
+    if args.dry_run:
+        characters = sum(len(system) + len(str(case["prompt"])) for case in cases)
+        print(f"Dry run (nothing sent): {len(cases)} routing requests, about {characters} prompt characters "
+              f"(roughly {characters // 4} input tokens by a 4-characters-per-token rule of thumb).")
+        return 0
+    if args.replay:
+        complete = replay_complete(args.replay)
+    else:
+        reason = guard(args, len(cases))
+        if reason:
+            print(f"Backend 'anthropic' not executed: {reason}; no model result is inferred.")
+            return NOT_EXECUTED
+        complete, _ = client_complete(args)
+    result = run_routing(cases, descriptions, recording(complete, args.record))
+    fingerprints = {"routing_cases": fingerprint(*(json.dumps(case, sort_keys=True) for case in cases)), "system_prompt": fingerprint(system)}
+    meta, lines = header(args, "Model routing evaluation", sum_totals([result]), fingerprints, None if args.replay else args.model)
+    lines += [
+        f"Cases: {result['cases']}, scored: {result['scored']}",
+        f"Routing accuracy (contract pass rate over all cases): {result['accuracy']}",
+        f"Expected-skill coverage: {result['expected_skill_coverage']}",
+        f"Unknown skill names returned: {result['unknown_skill_names'] or 'none'}", "",
+        "| ID | Category | Status | Expected | Actual | Pass |", "|---|---|---|---|---|---|",
+    ]
+    lines += [f"| {row['id']} | {row['category']} | {row['status']} | {row['expected']} | {row.get('actual', '-')} | {row.get('passed', '-')} |" for row in result["rows"]]
+    path = write_report(ROOT, args, "routing", {**meta, "result": result}, lines)
+    print(f"{meta['mode']}\nModel routing: accuracy {result['accuracy']}, coverage {result['expected_skill_coverage']}, "
+          f"errors {result['totals']['errors']}, malformed {result['totals']['malformed']}; report: {path}")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Evaluate skill routing contract cases")
+    parser.add_argument("--backend", choices=("reference", "anthropic", "claude-cli"), default="reference")
+    parser.add_argument("--report", type=Path, default=ROOT / "evals" / "reports" / "routing-latest.md", help="reference backend report path")
+    add_model_arguments(parser)
+    args = parser.parse_args()
+    if args.backend == "claude-cli":
+        print("Backend 'claude-cli' not executed: not supported. Claude Code exposes no stable skill-activation trace to score; "
+              "no result is inferred. Use --backend anthropic for an API-level routing evaluation.")
+        return NOT_EXECUTED
+    if args.backend == "anthropic":
+        return run_model(args)
+    return run_reference(args)
 
 
 if __name__ == "__main__":

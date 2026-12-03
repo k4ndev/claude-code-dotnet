@@ -28,3 +28,6 @@ __pycache__/
 
 # Release archives are built outside the repository; never commit them
 *.zip
+
+# Model evaluation reports and recorded responses are machine-specific run artifacts
+evals/reports/model/

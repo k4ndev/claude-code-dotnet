@@ -81,7 +81,7 @@ Failed: 0
 | multi-review-security | multi-skill | PASS | ['dotnet-code-review', 'security-audit'] | ['dotnet-code-review', 'security-audit'] | [] |
 | multi-minimal-contract | multi-skill | PASS | ['api-contract-review', 'minimal-api-patterns'] | ['api-contract-review', 'minimal-api-patterns'] | [] |
 | multi-async-diagnostics | multi-skill | PASS | ['async-concurrency', 'dotnet-diagnostics'] | ['async-concurrency', 'dotnet-diagnostics'] | [] |
-| multi-message-ef | multi-skill | PASS | ['efcore-patterns', 'messaging-patterns'] | ['efcore-patterns', 'messaging-patterns'] | [] |
+| multi-message-ef | multi-skill | PASS | ['efcore-patterns', 'messaging-patterns'] | ['messaging-patterns', 'efcore-patterns'] | [] |
 | multi-migration-dependencies | multi-skill | PASS | ['dependency-audit', 'dotnet-migration'] | ['dependency-audit', 'dotnet-migration'] | [] |
 | multi-package-dependency | multi-skill | PASS | ['dependency-audit', 'nuget-package-development'] | ['dependency-audit', 'nuget-package-development'] | [] |
 | multi-test-contract | multi-skill | PASS | ['api-contract-review', 'testing-quality'] | ['api-contract-review', 'testing-quality'] | [] |
