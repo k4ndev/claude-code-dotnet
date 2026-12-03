@@ -10,6 +10,7 @@ var orders = await db.Orders.Where(x => x.CustomerId == customerId).ToListAsync(
 
 Correct: stable ordering, server-side projection, limit, and no tracking for this read-only result.
 
+<!-- doc-snippet: tests/csharp-examples/EfCore/ProjectionExample.cs#keyset-projection tests/csharp-examples/EfCore/ProjectionExample.cs#keyset-summary-record -->
 ```csharp
 var orders = await db.Orders
     .AsNoTracking()
@@ -28,6 +29,7 @@ Validate `pageSize` at the boundary and impose a maximum. Inspect generated SQL 
 
 For a SQL Server row-version token, map the property as a concurrency token and handle `DbUpdateConcurrencyException` as a conflict/reload decision. Do not retry blindly if the user's update must be reconciled.
 
+<!-- doc-snippet: tests/csharp-examples/EfCore/ConcurrencyExample.cs#rowversion-mapping -->
 ```csharp
 public sealed class InventoryItem
 {
@@ -48,4 +50,4 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 }
 ```
 
-`IsRowVersion()` is provider-specific in effect; verify the database provider and migration output rather than assuming every relational database generates a SQL Server rowversion.
+`IsRowVersion()` is provider-specific in effect; verify the database provider and migration output rather than assuming every relational database generates a SQL Server rowversion. `tests/csharp-examples` compiles both examples, runs the keyset projection against SQLite, and checks only the row-version model metadata; SQL Server concurrency behaviour is not exercised there.

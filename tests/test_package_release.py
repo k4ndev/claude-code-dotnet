@@ -27,7 +27,10 @@ INCLUDED = (
     "skills/sample/SKILL.md",
     "tools/helper.py",
     "tools/package_release.py",
+    "tools/validate.py",
 )
+# Packaging runs tools/validate.py first; fake roots carry a validator that always passes.
+PASSING_VALIDATOR = "print('Validation passed.')\n"
 EXCLUDED_ARTIFACTS = (
     ".env",
     ".env.local",
@@ -48,13 +51,14 @@ EXCLUDED_ARTIFACTS = (
 # Upper/mixed-case variants live in their own fake root: on case-insensitive filesystems they would collide
 # with the lower-case names above.
 CASE_INCLUDED = (
-    ".envrc",
     "README.md",
     "docs/binary-notes.md",
     "docs/env.md",
     "skills/objective/SKILL.md",
+    "tools/validate.py",
 )
 CASE_EXCLUDED = (
+    ".envrc",
     ".GIT/config",
     ".IDEA/workspace.xml",
     ".Junie/guidelines.md",
@@ -91,6 +95,8 @@ def make_repository(root: Path, files: tuple[str, ...] = INCLUDED + EXCLUDED_ART
         path.parent.mkdir(parents=True, exist_ok=True)
         if relative == "tools/package_release.py":
             shutil.copyfile(PACKAGER, path)
+        elif relative == "tools/validate.py":
+            path.write_text(PASSING_VALIDATOR, encoding="utf-8")
         else:
             path.write_text(f"content of {relative}\n", encoding="utf-8")
     return root

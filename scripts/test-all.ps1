@@ -66,9 +66,10 @@ Invoke-Checked $python.Source ($pythonPrefix + @((Join-Path $root 'evals\run_rou
 
 if ($dotnet) {
     Invoke-Checked $dotnet.Source @('run', '--project', (Join-Path $root 'tools\snippet-check'), '--', (Join-Path $root 'skills'))
+    Invoke-Checked $dotnet.Source @('test', (Join-Path $root 'tests\csharp-examples'), '--nologo')
 } else {
-    Write-Warning 'SKIP: .NET SDK unavailable; C# fence syntax check not run (snippet-check unit tests are skipped too; set CCDN_REQUIRE_DOTNET=1 to make this a failure).'
-    $skipped += 'C# fence syntax check (dotnet not found)'
+    Write-Warning 'SKIP: .NET SDK unavailable; C# fence syntax check and compiled example tests not run (snippet-check unit tests are skipped too; set CCDN_REQUIRE_DOTNET=1 to make this a failure).'
+    $skipped += 'C# fence syntax check and compiled example tests (dotnet not found)'
 }
 
 $bashPath = $null
